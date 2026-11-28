@@ -5,40 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tes OpenRouter</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
-  label { display: block; margin-top: 1rem; font-weight: 600; }
-  input, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
-  button { margin-top: 1rem; padding: .6rem 1.2rem; font: inherit; cursor: pointer; }
-  #status { margin-top: 1rem; font-weight: 600; }
-  .ok { color: #0a7d2c; } .err { color: #b00020; }
-  pre { background: #f4f4f4; padding: .75rem; white-space: pre-wrap; word-break: break-word; }
-  @media (prefers-color-scheme: dark) { body { background:#111; color:#eee; } pre { background:#222; } input,textarea{background:#222;color:#eee;border:1px solid #555;} }
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; text-align: center; }
+  label { display: block; margin-top: 1rem; font-weight: 600; text-align: left; }
+  input { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+  button { margin-top: 1.5rem; padding: .8rem 2rem; font: inherit; font-size: 1.1rem; cursor: pointer; }
+  #result { margin-top: 1.5rem; font-size: 2rem; font-weight: 700; }
+  .ok { color: #0a7d2c; } .err { color: #b00020; font-size: 1rem !important; font-weight: 600 !important; }
+  pre { text-align: left; background: #f4f4f4; padding: .75rem; white-space: pre-wrap; word-break: break-word; font-size: .85rem; }
+  @media (prefers-color-scheme: dark) { body { background:#111; color:#eee; } pre { background:#222; } input{background:#222;color:#eee;border:1px solid #555;} }
 </style>
 </head>
 <body>
   <h1>Tes OpenRouter API</h1>
-  <p>Cek apakah browser ini bisa memanggil OpenRouter dengan API key kamu.</p>
 
-  <label for="key">API Key (sk-or-...)</label>
+  <label for="key">API Key OpenRouter</label>
   <input id="key" type="password" placeholder="sk-or-v1-..." autocomplete="off">
 
-  <label for="model">Model</label>
-  <input id="model" value="openrouter/auto">
+  <label for="model">ID model (salin dari openrouter.ai/models)</label>
+  <input id="model" value="deepseek/deepseek-v4-flash">
 
-  <label for="prompt">Prompt</label>
-  <textarea id="prompt" rows="3">Balas dengan satu kalimat: halo dari OpenRouter!</textarea>
-
-  <button id="go">Kirim</button>
-  <div id="status"></div>
-  <pre id="out" hidden></pre>
+  <button id="go">Panggil AI</button>
+  <div id="result"></div>
+  <pre id="detail" hidden></pre>
 
 <script>
 const $ = id => document.getElementById(id);
 $('go').onclick = async () => {
-  const status = $('status'), out = $('out');
-  out.hidden = true;
-  status.className = ''; status.textContent = 'Memanggil...';
-  const t0 = performance.now();
+  const result = $('result'), detail = $('detail');
+  detail.hidden = true;
+  result.className = ''; result.textContent = 'Memanggil...';
   try {
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -48,24 +43,24 @@ $('go').onclick = async () => {
       },
       body: JSON.stringify({
         model: $('model').value.trim(),
-        messages: [{ role: 'user', content: $('prompt').value }]
+        max_tokens: 16,
+        messages: [{ role: 'user', content: 'Say hi in one word.' }]
       })
     });
     const data = await res.json().catch(() => ({}));
-    const ms = Math.round(performance.now() - t0);
-    if (!res.ok) {
-      status.className = 'err';
-      status.textContent = `Gagal: HTTP ${res.status} (${ms} ms)`;
-      out.textContent = JSON.stringify(data, null, 2);
+    if (res.ok && data.choices?.length) {
+      result.className = 'ok';
+      result.textContent = 'Bingo, it is possible';
+      detail.textContent = 'Model: ' + (data.model || '?') + '\nBalasan AI: ' + (data.choices[0].message?.content ?? '(kosong)');
     } else {
-      status.className = 'ok';
-      status.textContent = `Berhasil ✓ HTTP ${res.status} (${ms} ms) — model: ${data.model || '?'}`;
-      out.textContent = data.choices?.[0]?.message?.content ?? JSON.stringify(data, null, 2);
+      result.className = 'err';
+      result.textContent = `Gagal: HTTP ${res.status}`;
+      detail.textContent = JSON.stringify(data, null, 2);
     }
-    out.hidden = false;
+    detail.hidden = false;
   } catch (e) {
-    status.className = 'err';
-    status.textContent = 'Gagal terhubung (jaringan/CORS/ekstensi pemblokir): ' + e.message;
+    result.className = 'err';
+    result.textContent = 'Gagal terhubung (jaringan/CORS/ekstensi pemblokir): ' + e.message;
   }
 };
 </script>
