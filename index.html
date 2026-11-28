@@ -6,33 +6,37 @@
 <title>Tes OpenRouter</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 560px; margin: 3rem auto; padding: 0 1rem; text-align: center; }
-  button { padding: .9rem 2.5rem; font: inherit; font-size: 1.2rem; cursor: pointer; }
+  input { width: 100%; box-sizing: border-box; padding: .6rem; font: inherit; }
+  button { margin-top: 1rem; padding: .9rem 2.5rem; font: inherit; font-size: 1.2rem; cursor: pointer; }
   button:disabled { opacity: .6; cursor: wait; }
   #result { margin-top: 1.5rem; font-size: 2rem; font-weight: 700; }
   .ok { color: #0a7d2c; } .err { color: #b00020; font-size: 1rem !important; font-weight: 600 !important; }
   pre { text-align: left; background: #f4f4f4; padding: .75rem; white-space: pre-wrap; word-break: break-word; font-size: .85rem; }
-  @media (prefers-color-scheme: dark) { body { background:#111; color:#eee; } pre { background:#222; } }
+  @media (prefers-color-scheme: dark) { body { background:#111; color:#eee; } pre { background:#222; } input{background:#222;color:#eee;border:1px solid #555;} }
 </style>
 </head>
 <body>
   <h1>Tes OpenRouter API</h1>
+  <input id="key" type="password" placeholder="Tempel API key OpenRouter (sk-or-v1-...)" autocomplete="off">
   <button id="go">TEST</button>
   <div id="result"></div>
   <pre id="detail" hidden></pre>
 
 <script>
-const API_KEY = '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';
 const MODEL = 'deepseek/deepseek-v4-flash';
 
 const $ = id => document.getElementById(id);
 $('go').onclick = async () => {
   const btn = $('go'), result = $('result'), detail = $('detail');
-  btn.disabled = true; detail.hidden = true;
+  const key = $('key').value.trim();
+  detail.hidden = true;
+  if (!key) { result.className = 'err'; result.textContent = 'Isi API key dulu.'; return; }
+  btn.disabled = true;
   result.className = ''; result.textContent = 'Memanggil...';
   try {
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 16,
